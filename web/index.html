@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1919">
+  <meta name="description" content="仙途，一款可在浏览器游玩的仙侠放置 MMO 原型。修炼、采药、炼丹、秘境历练与玩家交易。">
+  <title>仙途 · 放置修仙</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="仙途首页"><span class="brand-seal">仙</span><span><strong>仙途</strong><small>XIANTU · IDLE REALM</small></span></a>
+    <nav class="topnav" aria-label="页面导航">
+      <a href="#cultivation">修行</a><a href="#alchemy">丹房</a><a href="#market">仙市</a>
+    </nav>
+    <span class="live"><span class="live-dot"></span> 江湖在线</span>
+  </header>
+
+  <main id="top" class="layout" hidden>
+    <aside class="left-column">
+      <section class="card profile" aria-labelledby="profile-name">
+        <span class="section-kicker">CHARACTER</span>
+        <div class="avatar" aria-hidden="true"><span>道</span></div>
+        <p class="profile-caption">问道者</p>
+        <h1 id="profile-name">无名</h1>
+        <p id="realm" class="realm">炼气一层</p>
+        <div class="progress-label"><span>修为进度</span><span id="xp-label">0 / 100</span></div>
+        <div class="progress-track" role="progressbar" aria-label="修为进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-progress"><span id="xp-fill"></span></div>
+        <div class="profile-meta"><span>采药阅历</span><strong id="herb-xp">0</strong></div>
+      </section>
+      <section class="card inventory" aria-labelledby="inventory-title">
+        <div class="section-heading"><div><span class="section-kicker">SATCHEL</span><h2 id="inventory-title">乾坤袋</h2></div><span class="symbol">◇</span></div>
+        <ul class="resource-list">
+          <li><span class="resource-icon stone">石</span><span>灵石</span><strong id="stones">0</strong></li>
+          <li><span class="resource-icon herb">草</span><span>灵草</span><strong id="herbs">0</strong></li>
+          <li><span class="resource-icon pill">丹</span><span>聚气丹</span><strong id="pills">0</strong></li>
+          <li><span class="resource-icon core">核</span><span>妖丹</span><strong id="cores">0</strong></li>
+        </ul>
+      </section>
+    </aside>
+
+    <div class="main-column">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-orbit orbit-one" aria-hidden="true"></div><div class="hero-orbit orbit-two" aria-hidden="true"></div>
+        <div class="hero-content"><span class="section-kicker">THE PATH OF ASCENSION</span><h2 id="hero-title">一念入仙途<span>，</span><br>万法自此生。</h2><p>择一事潜心修行。即使暂离山门，时间也会留下你的收获。</p><div class="hero-state"><span class="hero-state-mark">✦</span><span id="active-status">尚未开始修行</span><span id="next-tick"></span></div></div>
+        <div class="hero-mountain" aria-hidden="true"><i></i><i></i><i></i></div>
+      </section>
+
+      <section id="cultivation" class="section-block" aria-labelledby="cultivation-title">
+        <div class="section-intro"><div><span class="section-kicker">CULTIVATION</span><h2 id="cultivation-title">选择修行</h2><p>每 5 秒结算一次，离线最多累积 8 小时。</p></div><span class="section-index">壹 / 修行</span></div>
+        <div class="activities">
+          <article class="activity-card" data-card="herb"><div class="activity-art herb-art" aria-hidden="true"><span>草</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">采集</span><span class="activity-time">每 5 秒</span></div><h3>云岭采药</h3><p>穿行雾岭，寻得灵草与采药阅历。炼丹之路，由此开始。</p><div class="reward"><span>获得</span><strong>灵草 ×1</strong><span>·</span><strong>采药阅历 ×1</strong></div><button type="button" data-activity="herb" class="action-button">开始采药 <span aria-hidden="true">↗</span></button></div></article>
+          <article class="activity-card" data-card="meditate"><div class="activity-art meditate-art" aria-hidden="true"><span>气</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">修炼</span><span class="activity-time">每 5 秒</span></div><h3>松下打坐</h3><p>静观灵气流转，稳固根基。修为增长，是漫漫仙路的起点。</p><div class="reward"><span>获得</span><strong>修为 ×2</strong></div><button type="button" data-activity="meditate" class="action-button">开始打坐 <span aria-hidden="true">↗</span></button></div></article>
+          <article class="activity-card" data-card="combat"><div class="activity-art combat-art" aria-hidden="true"><span>战</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">历练</span><span class="activity-time">每 5 秒</span></div><h3>秘境历练</h3><p>深入山海秘境讨伐妖兽。每五次历练，可得一枚妖丹。</p><div class="reward"><span>获得</span><strong>修为 ×2</strong><span>·</span><strong>灵石 ×2</strong></div><button type="button" data-activity="combat" class="action-button">进入秘境 <span aria-hidden="true">↗</span></button></div></article>
+        </div>
+      </section>
+
+      <section id="alchemy" class="section-block" aria-labelledby="alchemy-title">
+        <div class="section-intro"><div><span class="section-kicker">ALCHEMY</span><h2 id="alchemy-title">丹房</h2><p>将采得的灵草炼为丹药，助修为更进一步。</p></div><span class="section-index">贰 / 炼丹</span></div>
+        <div class="alchemy-panel"><div class="alchemy-emblem" aria-hidden="true"><span>丹</span></div><div class="alchemy-copy"><span class="activity-tag">入门丹方</span><h3>聚气丹</h3><p>凝聚草木灵气，服用后获得 20 修为。</p><div class="recipe"><span>灵草 <b>×3</b></span><span class="recipe-plus">＋</span><span>灵石 <b>×2</b></span><span class="recipe-arrow">→</span><span>聚气丹 <b>×1</b></span></div></div><div class="alchemy-actions"><button id="craft-pill" class="primary-button" type="button">开炉炼丹</button><button id="use-pill" class="secondary-button" type="button">服用一枚</button></div></div>
+      </section>
+
+      <section id="market" class="section-block" aria-labelledby="market-title">
+        <div class="section-intro"><div><span class="section-kicker">SHARED MARKET</span><h2 id="market-title">云间仙市</h2><p>与其他修士互通有无。上架后物品会暂存于仙市。</p></div><span class="section-index">叁 / 交易</span></div>
+        <div class="market-grid"><div class="card market-list-card"><div class="market-card-head"><h3>在售物品</h3><span id="listing-count" class="count-pill">0 笔</span></div><div id="listing-list" class="listing-list"><p class="empty-state">仙市尚无挂单。成为第一位摊主吧。</p></div></div><div class="card sell-card"><span class="section-kicker">OPEN A STALL</span><h3>摆摊出售</h3><p>售出后灵石会自动进入乾坤袋。</p><form id="sell-form"><label for="sell-item">出售物品</label><select id="sell-item" name="item"><option value="herb">灵草</option><option value="pill">聚气丹</option><option value="core">妖丹</option></select><div class="form-row"><div><label for="sell-quantity">数量</label><input id="sell-quantity" name="quantity" type="number" min="1" max="100000" value="1" required></div><div><label for="sell-price">单价 · 灵石</label><input id="sell-price" name="price" type="number" min="1" max="100000" value="3" required></div></div><button class="primary-button full" type="submit">确认上架</button></form></div></div>
+      </section>
+    </div>
+
+    <aside class="right-column"><section class="card journal" aria-labelledby="journal-title"><div class="section-heading"><div><span class="section-kicker">CHRONICLE</span><h2 id="journal-title">修行札记</h2></div><span class="symbol">✧</span></div><ol id="event-list" class="event-list"></ol></section><div class="world-note"><span class="note-seal">仙</span><p>山海漫漫，<br>修行自有时。</p><small>仙途 · 本机试玩版</small></div></aside>
+  </main>
+
+  <div id="onboarding" class="onboarding" hidden><div class="onboarding-card"><span class="onboarding-seal">仙</span><span class="section-kicker">WELCOME TO XIANTU</span><h2>仙途初启</h2><p>取一个道号，从此开启你的修行。不同浏览器资料可创建不同角色，共游同一座仙市。</p><form id="create-form"><label for="player-name">你的道号</label><input id="player-name" name="name" minlength="2" maxlength="16" autocomplete="nickname" placeholder="例如：青玄" required><button class="primary-button full" type="submit">踏入仙途</button></form><small>角色保存在此浏览器的游客会话中，请勿清除 Cookie。</small></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
