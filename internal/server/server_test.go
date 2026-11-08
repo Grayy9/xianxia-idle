@@ -81,7 +81,7 @@ func TestSessionAndOfflineRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	restarted := New(store, "../../web")
-	if got := snapshot(t, restarted, cookie).Player.Herbs; got != 3 {
+	if got := snapshot(t, restarted, cookie).Player.Herbs; got < 9 || got > 18 {
 		t.Fatalf("restart herbs = %d", got)
 	}
 	other := create(t, restarted, "云岚")
@@ -135,5 +135,33 @@ func TestServesGamePage(t *testing.T) {
 	r := request(t, handler, http.MethodGet, "/", "", nil)
 	if r.Code != http.StatusOK || r.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 		t.Fatalf("game page unavailable: %d %q", r.Code, r.Header().Get("Content-Type"))
+	}
+}
+func TestLiveWorldAPI(t *testing.T) {
+	h, now, _ := testServer(t)
+	if r := request(t, h, "GET", "/api/world", "", nil); r.Code != 401 {
+		t.Fatal(r.Code)
+	}
+	cookie := create(t, h, "实装测试")
+	r := request(t, h, "GET", "/api/catalog", "", nil)
+	if r.Code != 200 || !bytes.Contains(r.Body.Bytes(), []byte(`"monsters"`)) {
+		t.Fatal(r.Code)
+	}
+	r = request(t, h, "POST", "/api/world/command", `{"type":"start","action_id":"herb_1","count":1}`, cookie)
+	if r.Code != 200 {
+		t.Fatal(r.Code, r.Body.String())
+	}
+	*now = now.Add(6 * time.Second)
+	r = request(t, h, "GET", "/api/world", "", cookie)
+	var v game.WorldView
+	if err := json.Unmarshal(r.Body.Bytes(), &v); err != nil {
+		t.Fatal(err)
+	}
+	if v.Player.Inventory["herb"] < 3 || v.Player.Seed != "" {
+		t.Fatal(r.Body.String())
+	}
+	r = request(t, h, "GET", "/", "", nil)
+	if !bytes.Contains(r.Body.Bytes(), []byte("play.js")) {
+		t.Fatal("root is not live UI")
 	}
 }

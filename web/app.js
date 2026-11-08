@@ -103,7 +103,9 @@ function render(snapshot) {
   $("#realm").textContent = `炼气 ${p.level} 层`;
   $("#herb-xp").textContent = p.herb_xp.toLocaleString("zh-CN");
   for (const key of ["stones", "herbs", "pills", "cores"]) {
-    $("#" + key).textContent = p[key].toLocaleString("zh-CN");
+    const quantity = p[key];
+    $("#" + key).textContent = quantity.toLocaleString("zh-CN");
+    $("#" + key).closest("li").hidden = quantity <= 0;
   }
   const progress = levelProgress(p.xp, p.level);
   $("#xp-label").textContent = `${progress.current} / ${progress.needed}`;

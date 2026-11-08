@@ -1,0 +1,7 @@
+(function(root){
+'use strict';
+function art(item,size=64){const tier=[1,10,20,35,50,65,80].indexOf(item.level),i=Math.max(0,tier),role=item.branch;const colors=['#829e60','#709e88','#bc7251','#8a83b2','#a2b0bd','#6d9e9a','#b9be88'],col=colors[i],angle=(i-3)*4;let shape='';if(role==='leaf'){shape=`<path d="M46 84Q40 54 50 14" fill="none"/><path d="M47 60Q12 60 17 30Q41 24 47 60Z"/><path d="M47 43Q72 49 81 20Q58 12 47 43Z"/><path d="M49 27Q28 28 36 8Q50 7 49 27Z"/>`;}else if(role==='fruit'){shape=`<path d="M46 45Q57 21 69 12M32 38Q47 29 51 16" fill="none"/><path d="M47 27Q22 24 26 10Q47 7 47 27Z"/>${[[-15,0],[13,7],[-1,24]].map(([x,y])=>`<ellipse cx="${48+x}" cy="${48+y}" rx="${13+i%3}" ry="15"/><path d="M${43+x} ${42+y}q3-5 7-2" stroke="#f3e8b6" fill="none"/>`).join('')}`;}else{shape=`<path d="M45 32Q58 31 60 46L55 61 69 78 62 83 49 68 43 87 35 84 40 64 27 76 23 68 40 50Z" fill="#cbb17e"/><path d="M48 34V16M47 26 30 16M49 25 66 12" fill="none"/><path d="M30 16Q11 17 16 5Q30 2 30 16ZM66 12Q76 1 87 12Q78 27 66 12Z"/>`;}
+const detail=Array.from({length:i+1},(_,j)=>`<circle cx="${17+j*9}" cy="${91-(j%2)*3}" r="1.6" fill="#a49159" stroke="none"/>`).join('');return `<svg class="item-illustration" width="${size}" height="${size}" viewBox="0 0 96 96" aria-hidden="true"><g fill="${col}" stroke="#4a6950" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${angle} 48 48)">${shape}</g>${detail}</svg>`;
+}
+root.HerbUI={art};
+})(globalThis);

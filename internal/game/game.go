@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"xianxia-idle/internal/realm"
 )
 
 const actionPeriod = 5 * time.Second
@@ -51,17 +52,20 @@ type Snapshot struct {
 }
 
 type playerState struct {
-	Name          string    `json:"name"`
-	XP            int64     `json:"xp"`
-	HerbXP        int64     `json:"herb_xp"`
-	Stones        int64     `json:"stones"`
-	Herbs         int64     `json:"herbs"`
-	Pills         int64     `json:"pills"`
-	Cores         int64     `json:"cores"`
-	Activity      string    `json:"activity"`
-	LastTick      time.Time `json:"last_tick"`
-	CombatActions int64     `json:"combat_actions"`
-	Events        []string  `json:"events"`
+	World         *realm.State `json:"world,omitempty"`
+	Name          string       `json:"name"`
+	XP            int64        `json:"xp"`
+	HerbXP        int64        `json:"herb_xp"`
+	Stones        int64        `json:"stones"`
+	Herbs         int64        `json:"herbs"`
+	Pills         int64        `json:"pills"`
+	Cores         int64        `json:"cores"`
+	Activity      string       `json:"activity"`
+	LastTick      time.Time    `json:"last_tick"`
+	CombatActions int64        `json:"combat_actions"`
+	HarvestSeed   string       `json:"harvest_seed,omitempty"`
+	HarvestRolls  uint64       `json:"harvest_rolls,omitempty"`
+	Events        []string     `json:"events"`
 }
 
 type listingState struct {
@@ -74,8 +78,9 @@ type listingState struct {
 }
 
 type state struct {
-	Players  map[string]*playerState  `json:"players"`
-	Listings map[string]*listingState `json:"listings"`
+	WorldListings map[string]*WorldListing `json:"world_listings,omitempty"`
+	Players       map[string]*playerState  `json:"players"`
+	Listings      map[string]*listingState `json:"listings"`
 }
 
 type Store struct {
@@ -104,6 +109,11 @@ func Open(path string, now func() time.Time) (*Store, error) {
 			return nil, errors.New("存档结构无效")
 		}
 	}
+	for token, p := range s.state.Players {
+		if p != nil && p.HarvestSeed == "" {
+			p.HarvestSeed = harvestSeed(token)
+		}
+	}
 	return s, nil
 }
 
@@ -116,15 +126,24 @@ func randomID(size int) (string, error) {
 }
 
 func cloneState(from state) state {
-	to := state{Players: make(map[string]*playerState, len(from.Players)), Listings: make(map[string]*listingState, len(from.Listings))}
+	to := state{WorldListings: make(map[string]*WorldListing), Players: make(map[string]*playerState, len(from.Players)), Listings: make(map[string]*listingState, len(from.Listings))}
 	for key, player := range from.Players {
 		copy := *player
+		copy.World = realm.Clone(player.World)
 		copy.Events = append([]string(nil), player.Events...)
 		to.Players[key] = &copy
 	}
 	for key, listing := range from.Listings {
 		copy := *listing
 		to.Listings[key] = &copy
+	}
+	for k, v := range from.WorldListings {
+		c := *v
+		if v.Equipment != nil {
+			g := *v.Equipment
+			c.Equipment = &g
+		}
+		to.WorldListings[k] = &c
 	}
 	return to
 }
@@ -158,7 +177,7 @@ func (s *Store) save(next state) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	return os.Rename(file.Name(), s.path)
+	return replaceStateFile(file.Name(), s.path)
 }
 
 func (s *Store) update(fn func(*state) (bool, error)) error {
@@ -207,7 +226,7 @@ func (s *Store) CreatePlayer(name string) (string, error) {
 				return false, fmt.Errorf("%w: 昵称已被使用", ErrInvalid)
 			}
 		}
-		next.Players[token] = &playerState{Name: name, Stones: 20, LastTick: s.now().UTC(), Events: []string{"踏入仙途，获得 20 灵石"}}
+		next.Players[token] = &playerState{Name: name, HarvestSeed: harvestSeed(token), Stones: 20, LastTick: s.now().UTC(), Events: []string{"踏入仙途，获得 20 灵石"}}
 		return true, nil
 	})
 	return token, err
@@ -229,6 +248,9 @@ func event(p *playerState, text string) {
 }
 
 func settle(p *playerState, now time.Time) bool {
+	if p.World != nil {
+		return false
+	}
 	if p.Activity == "" || !now.After(p.LastTick) {
 		return false
 	}
@@ -245,9 +267,13 @@ func settle(p *playerState, now time.Time) bool {
 	}
 	switch p.Activity {
 	case "herb":
-		p.Herbs += ticks
+		var herbs int64
+		for i := int64(0); i < ticks; i++ {
+			herbs += harvestYield(p)
+		}
+		p.Herbs += herbs
 		p.HerbXP += ticks
-		event(p, fmt.Sprintf("采药完成 %d 次，获得 %d 灵草", ticks, ticks))
+		event(p, fmt.Sprintf("采药完成 %d 次，获得 %d 灵草（每轮 3～6 件）", ticks, herbs))
 	case "meditate":
 		p.XP += ticks * 2
 		event(p, fmt.Sprintf("打坐完成 %d 次，获得 %d 修为", ticks, ticks*2))
@@ -318,6 +344,9 @@ func (s *Store) SetActivity(token, activity string) error {
 		if err != nil {
 			return false, err
 		}
+		if p.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
+		}
 		now := s.now().UTC()
 		changed := settle(p, now)
 		if p.Activity == activity {
@@ -336,6 +365,9 @@ func (s *Store) CraftPill(token string) error {
 		if err != nil {
 			return false, err
 		}
+		if p.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
+		}
 		settle(p, s.now().UTC())
 		if p.Herbs < 3 || p.Stones < 2 {
 			return false, fmt.Errorf("%w: 需要 3 灵草和 2 灵石", ErrInvalid)
@@ -353,6 +385,9 @@ func (s *Store) UsePill(token string) error {
 		p, err := getPlayer(next, token)
 		if err != nil {
 			return false, err
+		}
+		if p.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
 		}
 		settle(p, s.now().UTC())
 		if p.Pills < 1 {
@@ -393,6 +428,9 @@ func (s *Store) ListItem(token, item string, quantity, price int64) (Listing, er
 		if err != nil {
 			return false, err
 		}
+		if p.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
+		}
 		settle(p, s.now().UTC())
 		stock := inventory(p, item)
 		if *stock < quantity {
@@ -416,6 +454,9 @@ func (s *Store) Buy(token, listingID string, quantity int64) error {
 		buyer, err := getPlayer(next, token)
 		if err != nil {
 			return false, err
+		}
+		if buyer.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
 		}
 		listing := next.Listings[listingID]
 		if listing == nil || quantity > listing.Quantity || listing.SellerID == token {
@@ -447,6 +488,9 @@ func (s *Store) Cancel(token, listingID string) error {
 		p, err := getPlayer(next, token)
 		if err != nil {
 			return false, err
+		}
+		if p.World != nil {
+			return false, fmt.Errorf("%w: 请使用新版修行接口", ErrInvalid)
 		}
 		listing := next.Listings[listingID]
 		if listing == nil || listing.SellerID != token {

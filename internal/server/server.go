@@ -7,13 +7,40 @@ import (
 	"net/http"
 	"strings"
 
+	"xianxia-idle/internal/content"
 	"xianxia-idle/internal/game"
+	"xianxia-idle/internal/realm"
 )
 
 const cookieName = "xiantu_session"
 
 func New(store *game.Store, webDir string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ui-preview.html", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/", http.StatusTemporaryRedirect) })
+	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, content.Data()) })
+	mux.HandleFunc("GET /api/world", func(w http.ResponseWriter, r *http.Request) {
+		v, err := store.World(sessionToken(r))
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, 200, v)
+	})
+	mux.HandleFunc("POST /api/world/command", func(w http.ResponseWriter, r *http.Request) {
+		var c realm.Cmd
+		if err := decodeJSON(r, &c); err != nil {
+			writeError(w, err)
+			return
+		}
+		v, err := store.WorldCommand(sessionToken(r), c)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, 200, v)
+	})
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, webDir+"/play.html") })
+	mux.HandleFunc("GET /index.html", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/", http.StatusTemporaryRedirect) })
 	mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) {
 		token := sessionToken(r)
 		snapshot, err := store.Snapshot(token)

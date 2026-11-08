@@ -38,18 +38,20 @@ func TestOfflineActionsAndRestart(t *testing.T) {
 	}
 	*now = now.Add(12 * time.Second)
 	p := player(t, s, token)
-	if p.Herbs != 2 || p.HerbXP != 2 || p.SecondsToNext != 3 {
+	if (p.Herbs < 6 || p.Herbs > 12) || p.HerbXP != 2 || p.SecondsToNext != 3 {
 		t.Fatalf("first settlement: %+v", p)
 	}
+	firstHerbs := p.Herbs
 	*now = now.Add(3 * time.Second)
-	if p = player(t, s, token); p.Herbs != 3 {
+	if p = player(t, s, token); p.Herbs < firstHerbs+3 || p.Herbs > firstHerbs+6 {
 		t.Fatalf("fractional time lost: %+v", p)
 	}
+	harvested := p.Herbs
 	if err := s.SetActivity(token, "meditate"); err != nil {
 		t.Fatal(err)
 	}
 	*now = now.Add(10 * time.Second)
-	if p = player(t, s, token); p.Herbs != 3 || p.XP != 4 {
+	if p = player(t, s, token); p.Herbs != harvested || p.XP != 4 {
 		t.Fatalf("activity switch: %+v", p)
 	}
 	reopened, err := Open(path, func() time.Time { return *now })
@@ -78,11 +80,12 @@ func TestCraftUseAndLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 	*now = now.Add(15 * time.Second)
+	harvested := player(t, s, token).Herbs
 	if err := s.CraftPill(token); err != nil {
 		t.Fatal(err)
 	}
 	p := player(t, s, token)
-	if p.Herbs != 0 || p.Pills != 1 || p.Stones != 18 {
+	if p.Herbs != harvested-3 || p.Pills != 1 || p.Stones != 18 {
 		t.Fatalf("craft: %+v", p)
 	}
 	if err := s.UsePill(token); err != nil {
@@ -112,11 +115,12 @@ func TestMarketEscrowPartialBuyAndCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 	*now = now.Add(20 * time.Second)
+	harvested := player(t, s, seller).Herbs
 	listing, err := s.ListItem(seller, "herb", 4, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := player(t, s, seller); p.Herbs != 0 {
+	if p := player(t, s, seller); p.Herbs != harvested-4 {
 		t.Fatalf("not escrowed: %+v", p)
 	}
 	if err := s.Buy(seller, listing.ID, 1); err == nil {
@@ -137,7 +141,7 @@ func TestMarketEscrowPartialBuyAndCancel(t *testing.T) {
 	if err := s.Cancel(seller, listing.ID); err != nil {
 		t.Fatal(err)
 	}
-	if p := player(t, s, seller); p.Herbs != 2 {
+	if p := player(t, s, seller); p.Herbs != harvested-2 {
 		t.Fatalf("refund: %+v", p)
 	}
 	if err := s.Buy(buyer, listing.ID, 1); err == nil {

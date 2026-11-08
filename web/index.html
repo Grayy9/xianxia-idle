@@ -45,10 +45,10 @@
       <section class="card inventory" aria-labelledby="inventory-title">
         <div class="section-heading"><div><span class="section-kicker">SATCHEL</span><h2 id="inventory-title">乾坤袋</h2></div><span class="symbol">◇</span></div>
         <ul class="resource-list">
-          <li><span class="resource-icon stone">石</span><span>灵石</span><strong id="stones">0</strong></li>
-          <li><span class="resource-icon herb">草</span><span>灵草</span><strong id="herbs">0</strong></li>
-          <li><span class="resource-icon pill">丹</span><span>聚气丹</span><strong id="pills">0</strong></li>
-          <li><span class="resource-icon core">核</span><span>妖丹</span><strong id="cores">0</strong></li>
+          <li hidden><span class="resource-icon stone">石</span><span>灵石</span><strong id="stones">0</strong></li>
+          <li hidden><span class="resource-icon herb">草</span><span>灵草</span><strong id="herbs">0</strong></li>
+          <li hidden><span class="resource-icon pill">丹</span><span>聚气丹</span><strong id="pills">0</strong></li>
+          <li hidden><span class="resource-icon core">核</span><span>妖丹</span><strong id="cores">0</strong></li>
         </ul>
       </section>
     </aside>
@@ -63,7 +63,7 @@
       <section id="cultivation" class="section-block" aria-labelledby="cultivation-title">
         <div class="section-intro"><div><span class="section-kicker">CULTIVATION</span><h2 id="cultivation-title">选择修行</h2><p>每 5 秒结算一次，离线最多累积 8 小时。</p></div><span class="section-index">壹 / 修行</span></div>
         <div class="activities">
-          <article class="activity-card" data-card="herb"><div class="activity-art herb-art" aria-hidden="true"><span>草</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">采集</span><span class="activity-time">每 5 秒</span></div><h3>云岭采药</h3><p>穿行雾岭，寻得灵草与采药阅历。炼丹之路，由此开始。</p><div class="reward"><span>获得</span><strong>灵草 ×1</strong><span>·</span><strong>采药阅历 ×1</strong></div><button type="button" data-activity="herb" class="action-button">开始采药 <span aria-hidden="true">↗</span></button></div></article>
+          <article class="activity-card" data-card="herb"><div class="activity-art herb-art" aria-hidden="true"><span>草</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">采集</span><span class="activity-time">每 5 秒</span></div><h3>云岭采药</h3><p>穿行雾岭，寻得灵草与采药阅历。炼丹之路，由此开始。</p><div class="reward"><span>获得</span><strong>灵草 ×3～6</strong><span>·</span><strong>采药阅历 ×1</strong></div><button type="button" data-activity="herb" class="action-button">开始采药 <span aria-hidden="true">↗</span></button></div></article>
           <article class="activity-card" data-card="meditate"><div class="activity-art meditate-art" aria-hidden="true"><span>气</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">修炼</span><span class="activity-time">每 5 秒</span></div><h3>松下打坐</h3><p>静观灵气流转，稳固根基。修为增长，是漫漫仙路的起点。</p><div class="reward"><span>获得</span><strong>修为 ×2</strong></div><button type="button" data-activity="meditate" class="action-button">开始打坐 <span aria-hidden="true">↗</span></button></div></article>
           <article class="activity-card" data-card="combat"><div class="activity-art combat-art" aria-hidden="true"><span>战</span></div><div class="activity-body"><div class="activity-top"><span class="activity-tag">历练</span><span class="activity-time">每 5 秒</span></div><h3>秘境历练</h3><p>深入山海秘境讨伐妖兽。每五次历练，可得一枚妖丹。</p><div class="reward"><span>获得</span><strong>修为 ×2</strong><span>·</span><strong>灵石 ×2</strong></div><button type="button" data-activity="combat" class="action-button">进入秘境 <span aria-hidden="true">↗</span></button></div></article>
         </div>

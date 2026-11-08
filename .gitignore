@@ -1,2 +1,5 @@
 /data/
 *.exe
+
+/.test-tmp/
+__pycache__/
