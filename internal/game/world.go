@@ -20,21 +20,49 @@ type WorldListing struct {
 	Mine       bool             `json:"mine"`
 }
 type OfflineSummary struct {
-	Seconds int64             `json:"seconds"`
-	Items   map[string]int64  `json:"items"`
-	XP      map[string]string `json:"xp"`
-	Wins    int               `json:"wins"`
-	Deaths  int               `json:"deaths"`
-	Reason  string            `json:"reason"`
+	TrialClears int               `json:"trial_clears"`
+	StartedAt   time.Time         `json:"started_at"`
+	EndedAt     time.Time         `json:"ended_at"`
+	Equipment   []realm.Equipment `json:"equipment"`
+	Stones      int64             `json:"stones"`
+	Cultivation int64             `json:"cultivation"`
+	Phase       string            `json:"phase"`
+	Seconds     int64             `json:"seconds"`
+	Items       map[string]int64  `json:"items"`
+	XP          map[string]string `json:"xp"`
+	Wins        int               `json:"wins"`
+	Deaths      int               `json:"deaths"`
+	Reason      string            `json:"reason"`
 }
 type WorldView struct {
-	Player     *realm.State   `json:"player"`
-	Events     []string       `json:"events"`
-	Listings   []WorldListing `json:"listings"`
-	ServerTime time.Time      `json:"server_time"`
-	Offline    OfflineSummary `json:"offline_summary"`
+	Homestead   realm.HomesteadView            `json:"homestead"`
+	Trials      map[string]realm.TrialStatus   `json:"trials"`
+	Commissions realm.CommissionView           `json:"commissions"`
+	Journeys    map[string]realm.JourneyStatus `json:"journeys"`
+	LastOffline *OfflineSummary                `json:"last_offline_summary,omitempty"`
+	Player      *realm.State                   `json:"player"`
+	Events      []string                       `json:"events"`
+	Listings    []WorldListing                 `json:"listings"`
+	ServerTime  time.Time                      `json:"server_time"`
+	Offline     OfflineSummary                 `json:"offline_summary"`
 }
 
+func cloneOfflineSummary(in *OfflineSummary) *OfflineSummary {
+	if in == nil {
+		return nil
+	}
+	out := *in
+	out.Equipment = append([]realm.Equipment{}, in.Equipment...)
+	out.Items = map[string]int64{}
+	for k, v := range in.Items {
+		out.Items[k] = v
+	}
+	out.XP = map[string]string{}
+	for k, v := range in.XP {
+		out.XP[k] = v
+	}
+	return &out
+}
 func (s *Store) migrate(next *state, now time.Time) error {
 	if next.WorldListings == nil {
 		next.WorldListings = map[string]*WorldListing{}
@@ -79,7 +107,11 @@ func (s *Store) migrate(next *state, now time.Time) error {
 }
 func worldView(next *state, token string, now time.Time, offline OfflineSummary) WorldView {
 	p := next.Players[token].World
-	v := WorldView{Player: realm.Public(p), Events: append([]string{}, p.Events...), Listings: []WorldListing{}, ServerTime: now, Offline: offline}
+	v := WorldView{Player: realm.Public(p), Events: append([]string{}, p.Events...), Listings: []WorldListing{}, ServerTime: now, Offline: offline, LastOffline: cloneOfflineSummary(next.Players[token].LastOffline)}
+	v.Journeys = realm.JourneyStatuses(p)
+	v.Commissions = realm.CommissionStatuses(p)
+	v.Trials = realm.TrialStatuses(p)
+	v.Homestead = realm.HomesteadStatuses(p)
 	for _, l := range next.WorldListings {
 		c := *l
 		c.Mine = c.SellerID == token
@@ -90,7 +122,17 @@ func worldView(next *state, token string, now time.Time, offline OfflineSummary)
 	return v
 }
 func advanceWorld(p *realm.State, now time.Time) OfflineSummary {
-	o := OfflineSummary{Items: map[string]int64{}, XP: map[string]string{}}
+	o := OfflineSummary{Items: map[string]int64{}, XP: map[string]string{}, Equipment: []realm.Equipment{}, Phase: "idle", StartedAt: p.Last, EndedAt: now}
+	beforeStones, beforeCultivation := p.Stones, p.Cultivation
+	beforeDeaths := p.Deaths
+	beforeTrials := map[string]int64{}
+	for id, r := range p.Trials {
+		beforeTrials[id] = r.Clears
+	}
+	gearIDs := map[string]bool{}
+	for _, g := range p.Equipment {
+		gearIDs[g.ID] = true
+	}
 	if now.Sub(p.Last) > 30*time.Second {
 		o.Seconds = min(28800, int64(now.Sub(p.Last).Seconds()))
 	}
@@ -101,6 +143,12 @@ func advanceWorld(p *realm.State, now time.Time) OfflineSummary {
 	beforeXP := map[string]string{}
 	for k, v := range p.Skills {
 		beforeXP[k] = v.XP
+	}
+	for k, v := range p.Dimensions {
+		beforeXP["dimension:"+k] = v.XP
+	}
+	for k, v := range p.Branches {
+		beforeXP["branch:"+k] = v.XP
 	}
 	wins := 0
 	for _, n := range p.WinProgress {
@@ -116,10 +164,37 @@ func advanceWorld(p *realm.State, now time.Time) OfflineSummary {
 		o.Wins += n
 	}
 	o.Wins -= wins
-	for k, t := range p.Skills {
-		after, _ := new(big.Int).SetString(t.XP, 10)
+	o.Deaths = p.Deaths - beforeDeaths
+	for id, r := range p.Trials {
+		if r.Clears > beforeTrials[id] {
+			o.TrialClears += int(r.Clears - beforeTrials[id])
+		}
+	}
+	afterXP := map[string]string{}
+	for k, v := range p.Skills {
+		afterXP[k] = v.XP
+	}
+	for k, v := range p.Dimensions {
+		afterXP["dimension:"+k] = v.XP
+	}
+	for k, v := range p.Branches {
+		afterXP["branch:"+k] = v.XP
+	}
+	for k, xp := range afterXP {
+		after, _ := new(big.Int).SetString(xp, 10)
 		before, _ := new(big.Int).SetString(beforeXP[k], 10)
 		o.XP[k] = new(big.Int).Sub(after, before).String()
+	}
+	o.Stones = p.Stones - beforeStones
+	o.Cultivation = p.Cultivation - beforeCultivation
+	for _, g := range p.Equipment {
+		if !gearIDs[g.ID] {
+			o.Equipment = append(o.Equipment, g)
+		}
+	}
+	if p.Current != nil {
+		o.Phase = p.Current.Phase
+		o.Reason = p.Current.BlockedReason
 	}
 	return o
 }
@@ -135,6 +210,9 @@ func (s *Store) World(token string) (WorldView, error) {
 			return false, err
 		}
 		o := advanceWorld(p.World, now)
+		if o.Seconds > 0 {
+			p.LastOffline = cloneOfflineSummary(&o)
+		}
 		v = worldView(next, token, now, o)
 		return true, nil
 	})
@@ -153,7 +231,13 @@ func (s *Store) WorldCommand(token string, c realm.Cmd) (WorldView, error) {
 		}
 		w := p.World
 		o := advanceWorld(w, now)
+		if o.Seconds > 0 {
+			p.LastOffline = cloneOfflineSummary(&o)
+		}
 		if c.Type == "list" || c.Type == "buy" || c.Type == "cancel" {
+			if realm.ExpeditionActive(w) {
+				return false, fmt.Errorf("%w: 山海行进行中，请先结束本局再交易", ErrInvalid)
+			}
 			err = worldMarket(next, token, c)
 		} else {
 			err = realm.Command(w, c, now)

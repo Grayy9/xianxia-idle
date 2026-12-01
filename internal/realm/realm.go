@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
+	"xianxia-idle/internal/action"
 	"xianxia-idle/internal/battle"
 	"xianxia-idle/internal/content"
 )
@@ -82,77 +84,108 @@ type Job struct {
 	Element     string `json:"element"`
 }
 type Current struct {
+	Trial         *TrialRun `json:"trial,omitempty"`
+	BlockedReason string    `json:"blocked_reason,omitempty"`
 	Job
-	Phase       string           `json:"phase"`
-	RemainingMS int64            `json:"remaining_ms"`
-	DurationMS  int64            `json:"duration_ms"`
-	Reserved    map[string]int64 `json:"reserved,omitempty"`
-	Cost        int64            `json:"cost,omitempty"`
-	Fight       *battle.Fight    `json:"fight,omitempty"`
-	PotionUsed  bool             `json:"potion_used,omitempty"`
+	Phase        string           `json:"phase"`
+	BattleEvents []string         `json:"battle_events,omitempty"`
+	RemainingMS  int64            `json:"remaining_ms"`
+	DurationMS   int64            `json:"duration_ms"`
+	Reserved     map[string]int64 `json:"reserved,omitempty"`
+	Cost         int64            `json:"cost,omitempty"`
+	Fight        *battle.Fight    `json:"fight,omitempty"`
+	PotionUsed   bool             `json:"potion_used,omitempty"`
 }
 type Preset struct {
-	Equipped map[string]string `json:"equipped"`
-	Loadout  []string          `json:"loadout"`
-	Passives []string          `json:"passives"`
-	Branch   string            `json:"branch"`
+	Equipped    map[string]string `json:"equipped"`
+	Loadout     []string          `json:"loadout"`
+	Passives    []string          `json:"passives"`
+	Branch      string            `json:"branch"`
+	Consumables map[string]string `json:"consumables"`
 }
 type State struct {
-	RoundResults        []RoundResult      `json:"round_results"`
-	Name                string             `json:"name"`
-	Stones              int64              `json:"stones"`
-	Cultivation         int64              `json:"cultivation"`
-	Skills              map[string]Track   `json:"skills"`
-	Dimensions          map[string]Track   `json:"dimensions"`
-	Branches            map[string]Track   `json:"branches"`
-	Inventory           map[string]int64   `json:"inventory"`
-	Equipment           []Equipment        `json:"equipment"`
-	Equipped            map[string]string  `json:"equipped"`
-	KnownTechniques     []string           `json:"known_techniques"`
-	Loadout             []string           `json:"loadout"`
-	Passives            []string           `json:"passives"`
-	Presets             map[string]Preset  `json:"presets"`
-	Consumables         map[string]string  `json:"consumables"`
-	BossWins            map[string]bool    `json:"boss_wins"`
-	WinProgress         map[string]int     `json:"win_progress"`
-	Mastery             map[string]int64   `json:"mastery"`
-	Completed           map[string]int     `json:"completed"`
-	HP                  int                `json:"hp"`
-	MP                  int                `json:"mp"`
-	MaxHP               int                `json:"max_hp"`
-	MaxMP               int                `json:"max_mp"`
-	Queue               []Job              `json:"queue"`
-	Current             *Current           `json:"current"`
-	Branch              string             `json:"branch"`
-	MeditationDimension string             `json:"meditation_dimension"`
-	Events              []string           `json:"events"`
-	Last                time.Time          `json:"last"`
-	Seed                string             `json:"seed,omitempty"`
-	Rolls               uint64             `json:"rolls,omitempty"`
-	Serial              uint64             `json:"serial"`
-	TeaCharges          map[string]int     `json:"tea_charges"`
-	Remainders          map[string]float64 `json:"remainders"`
-	Food                string             `json:"food"`
-	FoodCharges         int                `json:"food_charges"`
+	Expedition          *Expedition            `json:"expedition,omitempty"`
+	ExpeditionClears    int64                  `json:"expedition_clears,omitempty"`
+	Homestead           *Homestead             `json:"homestead,omitempty"`
+	Trials              map[string]TrialRecord `json:"trials,omitempty"`
+	CommissionBoard     *CommissionBoard       `json:"commission_board,omitempty"`
+	CombatWins          map[string]int64       `json:"combat_wins,omitempty"`
+	JourneyClaims       map[string]bool        `json:"journey_claims,omitempty"`
+	FavoriteRecipes     []string               `json:"favorite_recipes,omitempty"`
+	ProductionPlans     map[string]int         `json:"production_plans,omitempty"`
+	RoundResults        []RoundResult          `json:"round_results"`
+	Name                string                 `json:"name"`
+	Stones              int64                  `json:"stones"`
+	Cultivation         int64                  `json:"cultivation"`
+	Skills              map[string]Track       `json:"skills"`
+	Dimensions          map[string]Track       `json:"dimensions"`
+	Branches            map[string]Track       `json:"branches"`
+	Inventory           map[string]int64       `json:"inventory"`
+	Equipment           []Equipment            `json:"equipment"`
+	Equipped            map[string]string      `json:"equipped"`
+	KnownTechniques     []string               `json:"known_techniques"`
+	Loadout             []string               `json:"loadout"`
+	Passives            []string               `json:"passives"`
+	Presets             map[string]Preset      `json:"presets"`
+	Consumables         map[string]string      `json:"consumables"`
+	BossWins            map[string]bool        `json:"boss_wins"`
+	WinProgress         map[string]int         `json:"win_progress"`
+	Mastery             map[string]int64       `json:"mastery"`
+	Completed           map[string]int         `json:"completed"`
+	HP                  int                    `json:"hp"`
+	MP                  int                    `json:"mp"`
+	Deaths              int                    `json:"deaths"`
+	MaxHP               int                    `json:"max_hp"`
+	MaxMP               int                    `json:"max_mp"`
+	Queue               []Job                  `json:"queue"`
+	Current             *Current               `json:"current"`
+	Branch              string                 `json:"branch"`
+	MeditationDimension string                 `json:"meditation_dimension"`
+	Events              []string               `json:"events"`
+	Last                time.Time              `json:"last"`
+	Seed                string                 `json:"seed,omitempty"`
+	Rolls               uint64                 `json:"rolls,omitempty"`
+	Serial              uint64                 `json:"serial"`
+	TeaCharges          map[string]int         `json:"tea_charges"`
+	Remainders          map[string]float64     `json:"remainders"`
+	Food                string                 `json:"food"`
+	FoodCharges         int                    `json:"food_charges"`
 }
 type Cmd struct {
-	Type        string   `json:"type"`
-	ActionID    string   `json:"action_id"`
-	Count       int      `json:"count"`
-	TargetID    string   `json:"target_id"`
-	Element     string   `json:"element"`
-	SkipMissing bool     `json:"skip_missing"`
-	ItemID      string   `json:"item_id"`
-	Quantity    int64    `json:"quantity"`
-	Price       int64    `json:"price"`
-	ListingID   string   `json:"listing_id"`
-	Slot        string   `json:"slot"`
-	IDs         []string `json:"ids"`
-	Name        string   `json:"name"`
-	Index       int      `json:"index"`
-	To          int      `json:"to"`
-	Dimension   string   `json:"dimension"`
-	Branch      string   `json:"branch"`
+	EncounterID   string        `json:"encounter_id,omitempty"`
+	OptionID      string        `json:"option_id,omitempty"`
+	ActionInput   *action.Input `json:"action_input,omitempty"`
+	RunID         string        `json:"run_id,omitempty"`
+	Level         int           `json:"level,omitempty"`
+	Room          int           `json:"room,omitempty"`
+	Blessing      string        `json:"blessing,omitempty"`
+	Route         string        `json:"route,omitempty"`
+	FacilityID    string        `json:"facility_id,omitempty"`
+	ExpectedRank  *int          `json:"expected_rank,omitempty"`
+	TrialVow      string        `json:"trial_vow,omitempty"`
+	TrialID       string        `json:"trial_id,omitempty"`
+	CommissionID  string        `json:"commission_id,omitempty"`
+	OfferID       string        `json:"offer_id,omitempty"`
+	JourneyID     string        `json:"journey_id,omitempty"`
+	ExpectedQueue []Job         `json:"expected_queue,omitempty"`
+	ExpectedJob   *Job          `json:"expected_job,omitempty"`
+	Type          string        `json:"type"`
+	ActionID      string        `json:"action_id"`
+	Count         int           `json:"count"`
+	TargetID      string        `json:"target_id"`
+	Element       string        `json:"element"`
+	SkipMissing   bool          `json:"skip_missing"`
+	ItemID        string        `json:"item_id"`
+	Quantity      int64         `json:"quantity"`
+	Price         int64         `json:"price"`
+	ListingID     string        `json:"listing_id"`
+	Slot          string        `json:"slot"`
+	IDs           []string      `json:"ids"`
+	Name          string        `json:"name"`
+	Index         int           `json:"index"`
+	To            int           `json:"to"`
+	Dimension     string        `json:"dimension"`
+	Branch        string        `json:"branch"`
 }
 
 func New(name, seed string, now time.Time) *State {
@@ -169,6 +202,7 @@ func New(name, seed string, now time.Time) *State {
 	Refresh(p)
 	p.HP = p.MaxHP
 	p.MP = p.MaxMP
+	refreshCommissions(p, now)
 	return p
 }
 func Clone(p *State) *State {
@@ -373,7 +407,7 @@ func begin(p *State, j Job) error {
 	}
 	p.Stones -= a.Cost
 	c.Cost = a.Cost
-	p.Remainders["round_xp"] = tea(p, "xp")
+	p.Remainders["round_xp"] = tea(p, "xp") + homesteadXPBonus(p, a)
 	p.Remainders["round_yield"] = tea(p, "yield")
 	c.DurationMS = duration(p, a, tea(p, "speed"))
 	c.RemainingMS = c.DurationMS
@@ -454,6 +488,8 @@ func complete(p *State) {
 		}
 	}
 	extra := float64(xp)*p.Remainders["round_xp"] + p.Remainders["xp:"+a.Skill]
+	// Keep decimal percentage bonuses stable at whole-XP boundaries.
+	extra = math.Round(extra*1e9) / 1e9
 	add(p.Skills, a.Skill, xp+int64(extra))
 	p.Remainders["xp:"+a.Skill] = extra - math.Floor(extra)
 	p.Mastery[a.ID] += c.DurationMS / 1000
@@ -482,7 +518,7 @@ func startQueued(p *State) {
 				log(p, "跳过："+err.Error())
 				continue
 			}
-			p.Current = &Current{Job: j, Phase: "missing"}
+			p.Current = &Current{Job: j, Phase: "missing", BlockedReason: err.Error()}
 			log(p, err.Error())
 			return
 		}
@@ -543,7 +579,7 @@ func combatStart(p *State) {
 	ma := battle.Actor{Stats: battle.Stats{HP: m.HP, MP: m.MP, Physical: float64(m.Physical), Magic: float64(m.Magic), Defense: float64(m.Defense), Accuracy: m.Accuracy, Evasion: m.Evasion, Resists: m.Resists}, Auto: battle.Attack{Name: m.AutoName, Element: m.AutoElement, Power: m.AutoPower}, Attacks: []battle.Attack{{Name: m.SkillName, Element: m.SkillElement, Power: m.SkillPower, MP: m.SkillMP, Effect: normalize(m.Effect)}}}
 	c.Fight = battle.New(pa, ma)
 	id := p.Consumables["talisman"]
-	if p.Inventory[id] > 0 {
+	if !currentTrialVow(c).NoTalisman && p.Inventory[id] > 0 {
 		p.Inventory[id]--
 		it := Catalog.Items[id]
 		switch it.Effect {
@@ -563,6 +599,7 @@ func combatStart(p *State) {
 		}
 	}
 	c.Phase = "fighting"
+	c.BattleEvents = nil
 	c.DurationMS = 1000
 	c.RemainingMS = 1000
 	c.PotionUsed = false
@@ -591,7 +628,7 @@ func normalize(e string) string {
 func combatStep(p *State) {
 	c := p.Current
 	f := c.Fight
-	if !c.PotionUsed && f.Player.Actor.CurrentMP*100 <= f.Player.Actor.Stats.MP*30 {
+	if !currentTrialVow(c).NoPotion && !c.PotionUsed && f.Player.Actor.CurrentMP*100 <= f.Player.Actor.Stats.MP*30 {
 		id := p.Consumables["potion"]
 		if p.Inventory[id] > 0 {
 			p.Inventory[id]--
@@ -605,8 +642,16 @@ func combatStep(p *State) {
 	for _, e := range r.Events {
 		log(p, e)
 	}
+	c.BattleEvents = append(c.BattleEvents, r.Events...)
+	if len(c.BattleEvents) > 24 {
+		c.BattleEvents = c.BattleEvents[len(c.BattleEvents)-24:]
+	}
 	if !r.Done {
 		c.RemainingMS = 1000
+		return
+	}
+	if c.Trial != nil {
+		trialCombatResult(p, r)
 		return
 	}
 	if r.Done {
@@ -630,6 +675,14 @@ func combatStep(p *State) {
 		}
 		add(p.Branches, p.Branch, m.XP)
 		p.WinProgress[m.Zone]++
+		if !m.Boss {
+			if p.CombatWins == nil {
+				p.CombatWins = map[string]int64{}
+			}
+			if p.CombatWins[c.ActionID] < math.MaxInt64 {
+				p.CombatWins[c.ActionID]++
+			}
+		}
 		if m.Boss {
 			p.BossWins[m.Zone] = true
 		}
@@ -647,6 +700,7 @@ func combatStep(p *State) {
 		log(p, "战斗超过120回合，撤退后继续队列")
 		next(p)
 	} else {
+		p.Deaths++
 		log(p, "战败，180秒后复活并重试")
 		c.Fight = nil
 		c.Phase = "reviving"
@@ -657,6 +711,13 @@ func combatStep(p *State) {
 
 // Advance is the single clock for online and offline settlement. Incomplete time is retained.
 func Advance(p *State, now time.Time) {
+	refreshCommissions(p, now)
+	if ExpeditionActive(p) {
+		if now.After(p.Last) {
+			p.Last = now
+		}
+		return
+	}
 	if !now.After(p.Last) {
 		return
 	}
@@ -678,6 +739,7 @@ func Advance(p *State, now time.Time) {
 			j := c.Job
 			p.Current = nil
 			if err := begin(p, j); err != nil {
+				c.BlockedReason = err.Error()
 				p.Current = c
 				regen(p, ms)
 				break
@@ -685,7 +747,7 @@ func Advance(p *State, now time.Time) {
 			c = p.Current
 		}
 		n := min(ms, c.RemainingMS)
-		if c.Phase != "fighting" && c.Phase != "reviving" {
+		if c.Trial == nil && c.Phase != "fighting" && c.Phase != "reviving" {
 			regen(p, n)
 		}
 		ms -= n
@@ -704,6 +766,10 @@ func Advance(p *State, now time.Time) {
 			Refresh(p)
 			p.HP = p.MaxHP
 			p.MP = p.MaxMP
+			if c.Trial != nil {
+				p.Current = nil
+				break
+			}
 			c.Phase = "preparing"
 			c.DurationMS = int64(actions[c.ActionID].Seconds) * 1000
 			c.RemainingMS = c.DurationMS
@@ -725,8 +791,37 @@ func busy(p *State) bool {
 }
 func Command(p *State, c Cmd, now time.Time) error {
 	Advance(p, now)
+	if strings.HasPrefix(c.Type, "expedition_") {
+		return commandExpedition(p, c, now)
+	}
+	if ExpeditionActive(p) {
+		return errors.New("山海行进行中，请先结束本局再进行营地操作")
+	}
+	if (c.Type == "queue_remove" || c.Type == "queue_move" || c.Type == "queue_update") && c.ExpectedQueue != nil && !slices.Equal(c.ExpectedQueue, p.Queue) {
+		return errors.New("队列已变化，请重新选择任务")
+	}
 	switch c.Type {
+	case "homestead_upgrade", "homestead_focus":
+		return commandHomestead(p, c)
+	case "trial_start":
+		return startTrial(p, c.TrialID, c.TrialVow)
+	case "trial_claim":
+		return claimTrial(p, c.TrialID, c.TrialVow)
+	case "commission_accept", "commission_claim", "commission_abandon":
+		if now.Before(p.Last) {
+			now = p.Last
+		}
+		if err := commandCommission(p, c, now); err != nil {
+			return err
+		}
+	case "journey_claim":
+		if err := claimJourney(p, c.JourneyID); err != nil {
+			return err
+		}
 	case "start", "enqueue":
+		if p.Current != nil && p.Current.Trial != nil {
+			return errors.New("试炼进行中，请先退出或等待恢复结束")
+		}
 		j := Job{ActionID: c.ActionID, Count: c.Count, SkipMissing: c.SkipMissing, TargetID: c.TargetID, Element: c.Element}
 		if err := check(p, j); err != nil {
 			return err
@@ -751,8 +846,38 @@ func Command(p *State, c Cmd, now time.Time) error {
 		if p.Current != nil && p.Current.Phase == "reviving" {
 			return errors.New("复活倒计时不能跳过")
 		}
+		if p.Current != nil && p.Current.Trial != nil {
+			if p.Current.Fight != nil {
+				p.Current.Trial.Ticks += p.Current.Fight.Tick
+			}
+			finishTrial(p, "abandoned")
+		}
 		refund(p)
 		p.Queue = []Job{}
+	case "queue_defer":
+		if p.Current == nil || p.Current.Phase != "missing" {
+			return errors.New("只有暂停的行动可以移至队尾")
+		}
+		if len(p.Queue) == 0 {
+			return errors.New("请先加入采集或其他后续行动")
+		}
+		p.Queue = append(p.Queue, p.Current.Job)
+		p.Current = nil
+		startQueued(p)
+	case "queue_update":
+		if c.Index < 0 || c.Index >= len(p.Queue) {
+			return Invalid
+		}
+		j := p.Queue[c.Index]
+		if c.ExpectedJob != nil && j != *c.ExpectedJob {
+			return errors.New("队列已变化，请重新打开任务编辑")
+		}
+		j.Count = c.Count
+		j.SkipMissing = c.SkipMissing
+		if err := check(p, j); err != nil {
+			return err
+		}
+		p.Queue[c.Index] = j
 	case "queue_remove":
 		if c.Index < 0 || c.Index >= len(p.Queue) {
 			return Invalid
@@ -889,15 +1014,60 @@ func Command(p *State, c Cmd, now time.Time) error {
 			p.TeaCharges[c.Slot] = 0
 		}
 		p.Consumables[c.Slot] = c.ItemID
-	case "preset_save":
-		if len(c.Name) == 0 || len(c.Name) > 48 || len(p.Presets) >= 10 {
+	case "favorite_add", "favorite_remove":
+		a, ok := actions[c.ActionID]
+		if !ok || a.Kind != "craft" {
+			return errors.New("只能收藏制作配方")
+		}
+		if c.Type == "favorite_add" {
+			if has(p.FavoriteRecipes, c.ActionID) {
+				return nil
+			}
+			if len(p.FavoriteRecipes) >= 24 {
+				return errors.New("常用配方最多收藏24项")
+			}
+			p.FavoriteRecipes = append(p.FavoriteRecipes, c.ActionID)
+		} else {
+			for i, id := range p.FavoriteRecipes {
+				if id == c.ActionID {
+					p.FavoriteRecipes = append(p.FavoriteRecipes[:i], p.FavoriteRecipes[i+1:]...)
+					break
+				}
+			}
+		}
+	case "plan_save":
+		a, ok := actions[c.ActionID]
+		if !ok || a.Kind != "craft" || c.Count < 1 || c.Count > 100000 {
+			return errors.New("请选择制作配方和1至100000轮")
+		}
+		if p.ProductionPlans == nil {
+			p.ProductionPlans = map[string]int{}
+		}
+		if _, exists := p.ProductionPlans[c.ActionID]; !exists && len(p.ProductionPlans) >= 12 {
+			return errors.New("生产清单最多保存12项")
+		}
+		p.ProductionPlans[c.ActionID] = c.Count
+	case "plan_remove":
+		if _, ok := p.ProductionPlans[c.ActionID]; !ok {
 			return Invalid
+		}
+		delete(p.ProductionPlans, c.ActionID)
+	case "preset_save":
+		if len(c.Name) == 0 || len(c.Name) > 48 {
+			return Invalid
+		}
+		if _, exists := p.Presets[c.Name]; len(p.Presets) >= 10 && !exists {
+			return errors.New("配装已满，最多保存10套；可使用已有名称覆盖")
 		}
 		eq := map[string]string{}
 		for k, v := range p.Equipped {
 			eq[k] = v
 		}
-		p.Presets[c.Name] = Preset{eq, append([]string{}, p.Loadout...), append([]string{}, p.Passives...), p.Branch}
+		consumables := map[string]string{}
+		for slot, itemID := range p.Consumables {
+			consumables[slot] = itemID
+		}
+		p.Presets[c.Name] = Preset{Equipped: eq, Loadout: append([]string{}, p.Loadout...), Passives: append([]string{}, p.Passives...), Branch: p.Branch, Consumables: consumables}
 	case "preset_load":
 		if busy(p) {
 			return Invalid
@@ -918,6 +1088,20 @@ func Command(p *State, c Cmd, now time.Time) error {
 		p.Loadout = append([]string{}, v.Loadout...)
 		p.Passives = append([]string{}, v.Passives...)
 		p.Branch = v.Branch
+		if v.Consumables != nil {
+			if p.TeaCharges == nil {
+				p.TeaCharges = map[string]int{}
+			}
+			consumableSlots := []string{"food", "talisman", "potion", "tea_speed", "tea_xp", "tea_yield"}
+			consumables := make(map[string]string, len(consumableSlots))
+			for _, slot := range consumableSlots {
+				if strings.HasPrefix(slot, "tea_") && p.Consumables[slot] != v.Consumables[slot] {
+					p.TeaCharges[slot] = 0
+				}
+				consumables[slot] = v.Consumables[slot]
+			}
+			p.Consumables = consumables
+		}
 		pruneLoadout(p)
 	default:
 		return Invalid

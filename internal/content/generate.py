@@ -87,5 +87,13 @@ for i,l in enumerate(levels):
  c['items'][f'armor_robe_{l}']['magic']=[1,3,5,9,14,21,30][i]
 from herbal_expansion import extend_herbs
 extend_herbs(c,item,action,levels,secs,gx,cs,cx,fs,fx)
+from forest_expansion import extend_forests
+extend_forests(c,item,action,levels,secs,gx,es,ex,fees,cs,cx)
+from mining_expansion import extend_mines
+extend_mines(c,item,action,levels,secs,gx,es,ex,fees)
+from pasture_expansion import extend_pastures
+extend_pastures(c,item,action,levels,secs,gx,es,ex,fees,fs,fx)
+from descriptions import annotate_catalog
+annotate_catalog(c)
 p.joinpath('catalog.json').write_text(json.dumps(c,ensure_ascii=False,indent=2),encoding='utf-8')
 print(len(c['items']),len(c['actions']),len(c['monsters']),len(c['techniques']))

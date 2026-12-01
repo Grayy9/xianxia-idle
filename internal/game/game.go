@@ -52,20 +52,21 @@ type Snapshot struct {
 }
 
 type playerState struct {
-	World         *realm.State `json:"world,omitempty"`
-	Name          string       `json:"name"`
-	XP            int64        `json:"xp"`
-	HerbXP        int64        `json:"herb_xp"`
-	Stones        int64        `json:"stones"`
-	Herbs         int64        `json:"herbs"`
-	Pills         int64        `json:"pills"`
-	Cores         int64        `json:"cores"`
-	Activity      string       `json:"activity"`
-	LastTick      time.Time    `json:"last_tick"`
-	CombatActions int64        `json:"combat_actions"`
-	HarvestSeed   string       `json:"harvest_seed,omitempty"`
-	HarvestRolls  uint64       `json:"harvest_rolls,omitempty"`
-	Events        []string     `json:"events"`
+	LastOffline   *OfflineSummary `json:"last_offline_summary,omitempty"`
+	World         *realm.State    `json:"world,omitempty"`
+	Name          string          `json:"name"`
+	XP            int64           `json:"xp"`
+	HerbXP        int64           `json:"herb_xp"`
+	Stones        int64           `json:"stones"`
+	Herbs         int64           `json:"herbs"`
+	Pills         int64           `json:"pills"`
+	Cores         int64           `json:"cores"`
+	Activity      string          `json:"activity"`
+	LastTick      time.Time       `json:"last_tick"`
+	CombatActions int64           `json:"combat_actions"`
+	HarvestSeed   string          `json:"harvest_seed,omitempty"`
+	HarvestRolls  uint64          `json:"harvest_rolls,omitempty"`
+	Events        []string        `json:"events"`
 }
 
 type listingState struct {
@@ -130,6 +131,7 @@ func cloneState(from state) state {
 	for key, player := range from.Players {
 		copy := *player
 		copy.World = realm.Clone(player.World)
+		copy.LastOffline = cloneOfflineSummary(player.LastOffline)
 		copy.Events = append([]string(nil), player.Events...)
 		to.Players[key] = &copy
 	}

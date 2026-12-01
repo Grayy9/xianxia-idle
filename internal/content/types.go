@@ -7,12 +7,47 @@ type HerbSite struct {
 	Description string   `json:"description"`
 	Herbs       []string `json:"herbs"`
 }
+type WoodSite struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Level       int      `json:"level"`
+	Description string   `json:"description"`
+	Woods       []string `json:"woods"`
+}
+type MineSite struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Level       int      `json:"level"`
+	Description string   `json:"description"`
+	Ores        []string `json:"ores"`
+}
+
+type HusbandryAnimal struct {
+	Name    string `json:"name"`
+	Product string `json:"product"`
+}
+type PastureSite struct {
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Level       int               `json:"level"`
+	Description string            `json:"description"`
+	Animals     []HusbandryAnimal `json:"animals"`
+}
+
 type Catalog struct {
-	HerbSites  []HerbSite           `json:"herb_sites"`
-	Items      map[string]Item      `json:"items"`
-	Actions    []Action             `json:"actions"`
-	Monsters   map[string]Monster   `json:"monsters"`
-	Techniques map[string]Technique `json:"techniques"`
+	Facilities   []Facility           `json:"facilities"`
+	TrialVows    []TrialVow           `json:"trial_vows"`
+	Trials       []Trial              `json:"trials"`
+	Commissions  []Commission         `json:"commissions"`
+	Journeys     []Journey            `json:"journeys"`
+	PastureSites []PastureSite        `json:"pasture_sites"`
+	MineSites    []MineSite           `json:"mine_sites"`
+	WoodSites    []WoodSite           `json:"wood_sites"`
+	HerbSites    []HerbSite           `json:"herb_sites"`
+	Items        map[string]Item      `json:"items"`
+	Actions      []Action             `json:"actions"`
+	Monsters     map[string]Monster   `json:"monsters"`
+	Techniques   map[string]Technique `json:"techniques"`
 }
 type Item struct {
 	Description string  `json:"description,omitempty"`
@@ -61,6 +96,7 @@ type Drop struct {
 	Chance float64 `json:"chance"`
 }
 type Monster struct {
+	Description  string             `json:"description,omitempty"`
 	ID           string             `json:"id"`
 	Name         string             `json:"name"`
 	Zone         string             `json:"zone"`
@@ -88,6 +124,7 @@ type Monster struct {
 	Drops        []Drop             `json:"drops"`
 }
 type Technique struct {
+	Description string  `json:"description,omitempty"`
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
 	Branch      string  `json:"branch"`
